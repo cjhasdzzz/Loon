@@ -1,5 +1,17 @@
 /**
- * 虎扑净化与增强综合脚本
+ * @name 虎扑去广告
+ * @description 适配 Loon Script v2，移除虎扑开屏广告、首页顶部推广、底部多余 Tab、我的页面冗余模块及各类横幅推广。
+ * @author cjhasdzzz (https://github.com/cjhasdzzz), ZenmoFeiShi (https://t.me/ZenmoFeiShi)
+ * @date 2026-12-05
+ * @version 1.0.0
+ * @platform Loon >= 3.5.1(998)
+ *
+ * @features
+ * 1. 底部导航栏净化：修改 games.mobileapi.hupu.com/*/nav/getBottomNav，移除多余 Tab（如专区、发帖、深聊等），仅保留「首页」与「我的」
+ * 2. 我的页面精简：处理 games.mobileapi.hupu.com/*/bplapi/user/v*/more，移除个人主页冗余模块与推广项
+ * 3. 开屏与横幅拦截：配合插件复写规则（reject / reject_dict），拦截开屏广告、首页顶部推广及各类横幅广告
+ *
+ * @note 请配合配套插件 Plugin/Hupu.lpx 使用（含复写规则及 MITM 主机名：games.mobileapi.hupu.com, fairy.mobileapi.hupu.com, bbs.mobileapi.hupu.com, goblin.hupu.com）。
  */
 let url = $request.url;
 let body = $response.body;
