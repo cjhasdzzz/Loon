@@ -13,6 +13,7 @@
  *
  * @note 请配合配套插件 Plugin/Hupu.lpx 使用（含复写规则及 MITM 主机名：games.mobileapi.hupu.com, fairy.mobileapi.hupu.com, bbs.mobileapi.hupu.com, goblin.hupu.com）。
  */
+     
 let url = $request.url;
 let body = $response.body;
 
