@@ -2,14 +2,14 @@
  * @name 腾讯体育净化
  * @description 适配 Loon Script v2，移除腾讯体育开屏广告、青少年弹窗、SDK 广告、底部会员 Tab、我的页面冗余模块、搜索热词、右上角金币、热门赛程横条及信息流广告。
  * @author cjhasdzzz (https://github.com/cjhasdzzz), ZenmoFeiShi (https://t.me/ZenmoFeiShi)
- * @date 2026-11-30
- * @version 1.1.0
+ * @date 2026-12-05
+ * @version 1.2.0
  * @platform Loon >= 3.5.1(998)
  *
  * @features
  * 1. 开屏与青少年弹窗：修改 config.ab.qq.com/tab/GetTabRemoteConfig（Protobuf 二进制，需开启 binary-body-mode=true）
  * 2. SDK 广告总开关：关闭 k.ssp.qq.com/getsdkconfig 中的 adOn 与 gdtAdOn
- * 3. 底部导航栏净化：隐藏 init/config 中的中间会员 Tab（兼容 app / appbak 域名）
+ * 3. 底部导航栏净化：隐藏 init/config 中的中间会员 Tab（兼容 app / appbak / appapi 域名）
  * 4. 我的页面精简：移除 user/homePageV2 中的冗余模块（moduleType: 804/810/816/817）
  * 5. 角标与浮层净化：清空 m/match/liveSum 直播角标及 match/multiUpdate 赛事更新浮层
  * 6. 首页与信息流净化：移除 feeds/home 与 feeds/list 中的搜索热词、金币图标、热门赛事条（type: 1120）及广告字段
@@ -264,7 +264,7 @@
     if (typeof raw !== "string" || !raw) return {};
     try { o = JSON.parse(raw); } catch (e) { return {}; }
 
-    if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/init\/config(?:\?|$)/.test(url)) {
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/init\/config(?:\?|$)/.test(url)) {
       d = o && o.data;
       if (!d || typeof d !== "object" || !d.middleIcon || typeof d.middleIcon !== "object") return {};
       if (String(d.middleIcon.isAble) === "0") return {};
@@ -272,13 +272,13 @@
       return { body: JSON.stringify(o) };
     }
 
-    if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/user\/homePageV2(?:\?|$)/.test(url)) {
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/user\/homePageV2(?:\?|$)/.test(url)) {
       d = o && o.data;
       if (!d || typeof d !== "object" || !tsqxDropMyModules(d.moduleList)) return {};
       return { body: JSON.stringify(o) };
     }
 
-    if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/m\/match\/liveSum(?:\?|$)/.test(url)) {
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/m\/match\/liveSum(?:\?|$)/.test(url)) {
       d = o && o.data;
       if (!d || typeof d !== "object") return {};
       if (Number(d.sum) === 0 && d.mids && typeof d.mids === "object" && Object.keys(d.mids).length === 0) return {};
@@ -287,7 +287,7 @@
       return { body: JSON.stringify(o) };
     }
 
-    if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/match\/multiUpdate(?:\?|$)/.test(url)) {
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/match\/multiUpdate(?:\?|$)/.test(url)) {
       d = o && o.data;
       if (!d || typeof d !== "object" || Array.isArray(d)) return {};
       for (i in d) {
@@ -299,10 +299,10 @@
       return {};
     }
 
-    if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/feeds\/(?:home|list)(?:\?|$)/.test(url)) {
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/feeds\/(?:home|list)(?:\?|$)/.test(url)) {
       d = o && o.data;
       if (!d || typeof d !== "object") return {};
-      isHome = /^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/feeds\/home(?:\?|$)/.test(url);
+      isHome = /^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/feeds\/home(?:\?|$)/.test(url);
       if (Array.isArray(d.topItem) && tsqxDropHotRaceRail(d.topItem)) changed = true;
       if (isHome && Array.isArray(d.hotWords) && d.hotWords.length) {
         d.hotWords = [];
@@ -397,7 +397,7 @@
     if (/^https?:\/\/k\.ssp\.qq\.com\/getsdkconfig(?:\?|$)/.test(url)) {
       return tsqxXmlRun(url);
     }
-    if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/(?:init\/config|user\/homePageV2|m\/match\/liveSum|match\/multiUpdate|feeds\/(?:home|list))(?:\?|$)|^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?|$)/.test(url)) {
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/(?:init\/config|user\/homePageV2|m\/match\/liveSum|match\/multiUpdate|feeds\/(?:home|list))(?:\?|$)|^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?|$)/.test(url)) {
       return tsqxJsonRun(url);
     }
     if (/^https?:\/\/config\.ab\.qq\.com\/tab\/GetTabRemoteConfig(?:\?|$)/.test(url)) {
