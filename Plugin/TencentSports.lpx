@@ -2,13 +2,14 @@
 #!desc = 移除腾讯体育开屏广告、底部会员Tab、我的页面多余模块、搜索热词及首页与信息流广告。
 #!author = cjhasdzzz[https://github.com/cjhasdzzz], ZenmoFeiShi[https://t.me/ZenmoFeiShi]
 #!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/tengxuntiyu.png
-#!date = 2026-12-05 19:56:42
+#!date = 2026-12-05 20:19:41
 #!loon_version = 3.5.1(998)
 
 [Rule]
 # 仅将 5 个轻量配置与广告接口走代理（规避直连 QUIC 与 5G IPv6 阻塞，视频直播流仍走国内直连）
 DOMAIN,app.sports.qq.com,PROXY
 DOMAIN,appbak.sports.qq.com,PROXY
+DOMAIN,appapi.sports.qq.com,PROXY
 DOMAIN,sports.ssp.qq.com,PROXY
 DOMAIN,config.ab.qq.com,PROXY
 DOMAIN,k.ssp.qq.com,PROXY
@@ -44,4 +45,4 @@ http-request ^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?.*)?$ script-path=https:/
 http-response ^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-SSP广告净化
 
 [MITM]
-hostname = config.ab.qq.com, k.ssp.qq.com, app.sports.qq.com, appbak.sports.qq.com, sports.ssp.qq.com
+hostname = config.ab.qq.com, k.ssp.qq.com, app.sports.qq.com, appbak.sports.qq.com,appapi.sports.qq.com,sports.ssp.qq.com
