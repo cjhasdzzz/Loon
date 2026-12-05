@@ -2,17 +2,20 @@
 #!desc = 移除腾讯体育开屏广告、底部会员Tab、我的页面多余模块、搜索热词及首页与信息流广告。
 #!author = cjhasdzzz[https://github.com/cjhasdzzz], ZenmoFeiShi[https://t.me/ZenmoFeiShi]
 #!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/tengxuntiyu.png
-#!date = 2026-12-05 20:19:41
+#!date = 2026-12-05 20:31:38
 #!loon_version = 3.5.1(998)
 
 [Rule]
-# 仅将 5 个轻量配置与广告接口走代理（规避直连 QUIC 与 5G IPv6 阻塞，视频直播流仍走国内直连）
+# 仅将 6 个轻量配置与广告接口走代理（规避直连 QUIC 与 5G IPv6 阻塞，视频直播流仍走国内直连）
 DOMAIN,app.sports.qq.com,PROXY
 DOMAIN,appbak.sports.qq.com,PROXY
 DOMAIN,appapi.sports.qq.com,PROXY
 DOMAIN,sports.ssp.qq.com,PROXY
 DOMAIN,config.ab.qq.com,PROXY
 DOMAIN,k.ssp.qq.com,PROXY
+
+# 拦截腾讯灯塔埋点上报，减少后台高频请求刷屏
+DOMAIN,oth.eve.mdt.qq.com,REJECT
 
 # 拦截腾讯 HTTPDNS，防止直连 IP 绕过 MITM
 DOMAIN,httpdns.qq.com,REJECT
@@ -28,21 +31,21 @@ http-response ^https?:\/\/config\.ab\.qq\.com\/tab\/GetTabRemoteConfig(?:\?.*)?$
 http-response ^https?:\/\/k\.ssp\.qq\.com\/getsdkconfig(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-SDK广告配置
 
 # 底部中间会员 Tab
-http-response ^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/init\/config(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-底部会员Tab
+http-response ^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/init\/config(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-底部会员Tab
 
 # 我的页面模块精简
-http-response ^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/user\/homePageV2(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-我的页面净化
+http-response ^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/user\/homePageV2(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-我的页面净化
 
 # 直播数量角标与赛事多端更新浮层
-http-response ^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/m\/match\/liveSum(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-直播角标净化
-http-response ^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/match\/multiUpdate(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-赛事更新净化
+http-response ^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/m\/match\/liveSum(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-直播角标净化
+http-response ^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/match\/multiUpdate(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-赛事更新净化
 
 # 首页与列表广告、热词、热门赛事条、金币图标
-http-response ^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/feeds\/(?:home|list)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-首页与信息流净化
+http-response ^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/feeds\/(?:home|list)(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-首页与信息流净化
 
 # 信息流 SSP 广告（请求阶段标记目标参数，响应阶段清空广告单）
 http-request ^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-SSP请求标记
 http-response ^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?.*)?$ script-path=https://raw.githubusercontent.com/cjhasdzzz/Loon/refs/heads/main/Script/TencentSports.js, requires-body=true, timeout=10, tag=腾讯体育-SSP广告净化
 
 [MITM]
-hostname = config.ab.qq.com, k.ssp.qq.com, app.sports.qq.com, appbak.sports.qq.com,appapi.sports.qq.com,sports.ssp.qq.com
+hostname = config.ab.qq.com, k.ssp.qq.com, app.sports.qq.com, appbak.sports.qq.com, appapi.sports.qq.com, sports.ssp.qq.com
