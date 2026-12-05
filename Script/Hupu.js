@@ -1,15 +1,17 @@
 /**
  * @name 虎扑去广告
- * @description 适配 Loon Script v2，移除虎扑开屏广告、首页顶部推广、底部多余 Tab、我的页面冗余模块及各类横幅推广。
+ * @description 适配 Loon Script v2，移除虎扑开屏广告、预览及热门列表横幅、底部多余 Tab、论坛冗余功能入口，并支持个人主页 VIP 与等级视觉改造。
  * @author cjhasdzzz (https://github.com/cjhasdzzz), ZenmoFeiShi (https://t.me/ZenmoFeiShi)
  * @date 2026-12-05
  * @version 1.0.0
  * @platform Loon >= 3.5.1(998)
  *
  * @features
- * 1. 底部导航栏净化：修改 games.mobileapi.hupu.com/*/nav/getBottomNav，移除多余 Tab（如专区、发帖、深聊等），仅保留「首页」与「我的」
- * 2. 我的页面精简：处理 games.mobileapi.hupu.com/*/bplapi/user/v*/more，移除个人主页冗余模块与推广项
- * 3. 开屏与横幅拦截：配合插件复写规则（reject / reject_dict），拦截开屏广告、首页顶部推广及各类横幅广告
+ * 1. 底部导航栏净化：修改 /nav/getBottomNav，仅保留「首页(home)」与「我的(more)」并重排顺序
+ * 2. 预览与热门横幅清除：清空 /mang/preview/banners 数据，移除 /buffer/hotList 中的顶部横幅（topBanner）
+ * 3. 个人主页视觉改造：修改 /bplapi/user/，自定义尊贵会员与红单会员状态、99 级「传奇名宿」等级、声望值及加入天数
+ * 4. 论坛功能入口精简：处理 /bbsallapi/lego/data，移除「我的应用」卡片及个性换肤、专家预测、邀请好友、版主中心、JRs战术板、草稿箱、58同城等图标
+ * 5. 开屏与推广拦截：配合插件复写规则（reject / reject_dict），拦截开屏广告及各类推广请求
  *
  * @note 请配合配套插件 Plugin/Hupu.lpx 使用（含复写规则及 MITM 主机名：games.mobileapi.hupu.com, fairy.mobileapi.hupu.com, bbs.mobileapi.hupu.com, goblin.hupu.com）。
  */
