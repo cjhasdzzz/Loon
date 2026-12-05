@@ -1,12 +1,19 @@
-#!name = 腾讯体育去广告
-#!desc = 移除腾讯体育开屏广告、优化我的页面、去除底部会员tap、优化首页展示、去除搜索热词。
+#!name = 腾讯体育净化
+#!desc = 移除腾讯体育开屏广告、底部会员Tab、我的页面多余模块、搜索热词及首页与信息流广告。
 #!author = cjhasdzzz[https://github.com/cjhasdzzz], ZenmoFeiShi[https://t.me/ZenmoFeiShi]
 #!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/03CNSoft/tengxuntiyu.png
-#!date = 2026-11-30 00:30
+#!date = 2026-11-30 09:56
 #!loon_version = 3.5.1(998)
 
 [Rule]
-PROTOCOL,QUIC,REJECT
+# 仅将 5 个轻量配置与广告接口走代理（规避直连 QUIC 与 5G IPv6 阻塞，视频直播流仍走国内直连）
+DOMAIN,app.sports.qq.com,PROXY
+DOMAIN,appbak.sports.qq.com,PROXY
+DOMAIN,sports.ssp.qq.com,PROXY
+DOMAIN,config.ab.qq.com,PROXY
+DOMAIN,k.ssp.qq.com,PROXY
+
+# 拦截腾讯 HTTPDNS，防止直连 IP 绕过 MITM
 DOMAIN,httpdns.qq.com,REJECT
 IP-CIDR,119.29.29.29/32,REJECT,no-resolve
 IP-CIDR,119.29.29.98/32,REJECT,no-resolve
