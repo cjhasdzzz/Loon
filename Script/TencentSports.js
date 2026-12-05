@@ -1,9 +1,9 @@
 /**
- * @name 腾讯体育去广告
+ * @name 腾讯体育净化
  * @description 适配 Loon Script v2，移除腾讯体育开屏广告、青少年弹窗、SDK 广告、底部会员 Tab、我的页面冗余模块、搜索热词、右上角金币、热门赛程横条及信息流广告。
  * @author cjhasdzzz (https://github.com/cjhasdzzz), ZenmoFeiShi (https://t.me/ZenmoFeiShi)
  * @date 2026-11-30
- * @version 1.0.0
+ * @version 1.1.0
  * @platform Loon >= 3.5.1(998)
  *
  * @features
@@ -15,7 +15,7 @@
  * 6. 首页与信息流净化：移除 feeds/home 与 feeds/list 中的搜索热词、金币图标、热门赛事条（type: 1120）及广告字段
  * 7. SSP 信息流广告：通过 http-request（需 requires-body=true）记录目标请求，在 http-response 阶段校验 channel_id=7247 后清空广告单
  *
- * @note 请配合配套插件 Plugin/TencentSports.lpx 使用（含 QUIC 与 HTTPDNS 拦截及 MITM 主机名配置）。
+ * @note 请配合配套插件 Plugin/TencentSports.lpx 使用，并将插件的 PROXY 策略指向支持访问国内接口的低延迟节点（视频流仍走直连）。
  */
 
 (function () {
@@ -260,7 +260,7 @@
   }
 
   function tsqxJsonRun(url) {
-    var raw = $response.body, o, d, inner, changed = false, i;
+    var raw = $response.body, o, d, inner, changed = false, i, isHome;
     if (typeof raw !== "string" || !raw) return {};
     try { o = JSON.parse(raw); } catch (e) { return {}; }
 
@@ -302,12 +302,13 @@
     if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/feeds\/(?:home|list)(?:\?|$)/.test(url)) {
       d = o && o.data;
       if (!d || typeof d !== "object") return {};
+      isHome = /^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/feeds\/home(?:\?|$)/.test(url);
       if (Array.isArray(d.topItem) && tsqxDropHotRaceRail(d.topItem)) changed = true;
-      if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/feeds\/home(?:\?|$)/.test(url) && Array.isArray(d.hotWords) && d.hotWords.length) {
+      if (isHome && Array.isArray(d.hotWords) && d.hotWords.length) {
         d.hotWords = [];
         changed = true;
       }
-      if (/^https?:\/\/(?:app|appbak)\.sports\.qq\.com\/feeds\/home(?:\?|$)/.test(url) && Object.prototype.hasOwnProperty.call(d, "coinIcon")) {
+      if (isHome && Object.prototype.hasOwnProperty.call(d, "coinIcon")) {
         delete d.coinIcon;
         changed = true;
       }
