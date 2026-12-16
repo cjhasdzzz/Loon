@@ -1,5 +1,5 @@
 #!name = Emby直连
-#!desc = 让 Emby 反代地址 swmygx.xiaoheixh.de 自动走直连，无需手动关闭代理。
+#!desc = 让 Emby 反代地址自动走直连
 #!date = 2026-12-16 20:41:00
 #!author = cjhasdzzz
 #!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/emby.png
