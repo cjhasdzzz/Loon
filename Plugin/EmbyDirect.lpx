@@ -1,10 +1,20 @@
 #!name = Emby直连
-#!desc = 让墨云阁 Emby 反代地址自动走直连
-#!date = 2026-12-16 21:09:00
+#!desc = 让墨云阁 Emby 反代地址自动走直连。
+#!date = 2026-12-16 21:30:00
 #!author = cjhasdzzz
 #!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/emby.png
 #!loon_version = 3.5.1(998)
 
 [Rule]
+# TTY&小黑水乳交融反代
+# https://swmygx.xiaoheixh.de:443
 DOMAIN,swmygx.xiaoheixh.de,DIRECT
+
+# 亦心三网优化反代(白丝)
+# http://myg.yx1314.de5.net:80
+DOMAIN,myg.yx1314.de5.net,DIRECT
+
+# 苏安冉的反代
+# 英国线：https://rp-uk.suanran9527.com/m2
+# 美国线：https://rp-us.suanran9527.com/m2
 DOMAIN-SUFFIX,suanran9527.com,DIRECT
