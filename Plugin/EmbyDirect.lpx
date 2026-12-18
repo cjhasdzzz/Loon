@@ -1,6 +1,6 @@
 #!name = Emby直连
 #!desc = 让墨云阁 Emby 反代地址自动走直连。
-#!date = 2026-12-17 15:40:00
+#!date = 2026-12-18 14:58:00
 #!author = cjhasdzzz
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Emby.png
 #!loon_version = 3.5.1(998)
@@ -18,3 +18,8 @@ DOMAIN,myg.yx1314.de5.net,DIRECT
 # 英国线：https://rp-uk.suanran9527.com/m2
 # 美国线：https://rp-us.suanran9527.com/m2
 DOMAIN-SUFFIX,suanran9527.com,DIRECT
+
+# 墨云阁ms
+# 非CF：https://mygms.mobaiemby.site:443
+# CF：https://mygcf.mobaiemby.site:443
+DOMAIN-SUFFIX,mobaiemby.site,DIRECT
