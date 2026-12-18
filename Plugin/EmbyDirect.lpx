@@ -1,20 +1,25 @@
 #!name = Emby直连
 #!desc = 让墨云阁 Emby 反代地址自动走直连。
-#!date = 2026-12-18 15:05:00
+#!date = 2026-12-18 15:08:00
 #!author = cjhasdzzz
 #!icon = https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Emby.png
 #!loon_version = 3.5.1(998)
 
 [Rule]
 # TTY&小黑水乳交融反代
+# https://swmygx.xiaoheixh.de:443
 DOMAIN,swmygx.xiaoheixh.de,DIRECT
 
 # 亦心三网优化反代
+# http://myg.yx1314.de5.net:80
 DOMAIN,myg.yx1314.de5.net,DIRECT
 
 # 苏安冉的反代：英国线、美国线
+# 英国线：https://rp-uk.suanran9527.com/m2
 DOMAIN,rp-uk.suanran9527.com,DIRECT
+# 美国线：https://rp-us.suanran9527.com/m2
 DOMAIN,rp-us.suanran9527.com,DIRECT
 
-# 墨云阁ms：非 CF 线路直连
+# 墨云阁ms：只让非 CF 线路直连
+# https://mygms.mobaiemby.site:443
 DOMAIN,mygms.mobaiemby.site,DIRECT
