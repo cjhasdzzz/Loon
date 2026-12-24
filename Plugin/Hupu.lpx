@@ -1,69 +1,64 @@
-#!name = 虎扑去广告
-#!desc = 基于 LHC / cloinhc 原生 jq 规则升级，保留底栏「首页/我的」2 格精简；移除开屏/插屏/激励弹窗/信息流/AI工坊广告，清理专区横幅、我的页推广卡与会员卡片、比赛页多余 Tab、频道游戏入口及搜索榜单。
-#!date = 2026-12-23 20:39:00
-#!author = cjhasdzzz, ZenmoFeiShi, LHC
-#!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
-#!loon_version = 3.5.1(998)
+#!name = 虎扑商店版 v1
+#!desc = 去开屏与信息流等全部接口广告、帖子页问深聊和首页热榜频道，过滤首页推荐流里伪装成帖子的游戏推广卡，帖子详情页深色背景改纯黑（商店版专用：不删底部 tab，五项保留）
+#!author = gh2yy & 树先生（ishowshu，部分规则）
+#!date = 2026-12-24
+#!tag = 虎扑,商店版
+#!loon_version = 3.5.1(983)
 
-[Rule]
-# 拦截第三方广告与统计 SDK（完整保留 LHC 原版）
-DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
-DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
-DOMAIN-SUFFIX,snssdk.com,REJECT
-DOMAIN,mon.zijieapi.com,REJECT
-DOMAIN,log.zijieapi.com,REJECT
-DOMAIN-SUFFIX,volceapplog.com,REJECT
-DOMAIN-SUFFIX,ctobsnssdk.com,REJECT
-DOMAIN,apmplus.volces.com,REJECT
-DOMAIN,sdk.e.qq.com,REJECT
-DOMAIN,sdkquic.e.qq.com,REJECT
-DOMAIN-SUFFIX,umeng.com,REJECT
-DOMAIN,lamps-api.hoorahgo.com,REJECT
+# 声明：本插件部分规则来自树先生（ishowshu）的虎扑插件，特此声明并致谢。原作地址：https://raw.githubusercontent.com/ishowshu/loon/refs/heads/main/plugin/hupu.lpx
+
+# 修改日志：
+# - 2026-12-24（语法升级）：基于原「虎扑商店版 v1」全量升级为 Loon Script v2 + Rewrite v2 原生语法，规则与脚本逻辑保持不变。
+# - 2026-12-24 Muse：商店版 v1，由现行「虎扑」插件派生：去掉 getBottomNav 删底部 tab 一条（商店版删项会错位、点我的弹发布），其余规则原样保留，含热启动白屏的 config/app 广告 SDK 超时压缩实验（2026-11-27 初步反馈好像有效、未定论）。与原插件二选一，不要同开。
+# - 2026-11-27同日终局：删 lego subscribe 卡实测生效（播客订阅/评分插眼区块已消失，10:19 截图确认）；vip-stg 整域 REJECT 实测无效（同版 lego 改动已生效、排除未更新因素），会员双卡文案在全部抓包响应中均不存在、系客户端本地渲染（离线包/本地写死文案、无网默认非会员态），定性 Loon 层不可及，此线关闭，REJECT 与 vip-stg MitM 已撤回。同日再试（用户要求）：砸壳包二进制定案会员双卡是原生 HCMinePageMembershipCardsView（HPMinePagePod），文案本地写死、由 updateMembershipInfosWithVipInfo:redVipInfo: 喂 more 两字段；删字段时回落默认卡故不消失。改法：不再删 vipInfo/redVipInfo，改把两者 hasVip 置 true，让 App 按已开通会员处理、撤下开通引导卡，待实测。
+# - 2026-10-30 Muse：去底部 tab 与首页热榜，均经实测生效。底部栏由 getBottomNav 下发 5 项清单，脚本删 post（发帖）与 score（评分）；第 3 位动作键逻辑写死在 App 代码内，插件层改 type/order/顺序均无效，须配合改包版使用。首页顶栏频道由 init 接口的 clientLevelOneNavV2 下发，脚本删 en 为 hotRank 的热榜项。帖子详情页是离线 H5 包（bbs-detailapp-opg），脚本改写其升级清单、换成本仓库改色包实现深色纯黑。NBA 页快捷入口由 basketballapi/news/v3/tab 下发，脚本删「战术百科」与「2K手游」。
+# - 2026-11-21 Muse：合并原独立插件「虎扑去首页游戏推广卡」：getRecommendList 响应按服务器文案特征（读取进度 / JRs 玩过 / 你玩过的 / shaper 链接，命中≥2 组）删 shaper AI 小游戏推广卡，命中弹通知报标题；待真机首次偶现验证。新脚本行带 ?v=2 破缓存，原有五行未动。
+# - 2026-11-25 Muse：v1 真机漏检（新游戏卡再现且无通知）。改 v2：主判据换成游戏卡模型的独有结构键 actionButtonTitle/actionButtonScheme/actionLabelName（命中任一即删），文案组降为备判据；脚本行升 ?v=3。
+# - 2026-11-27 Muse：当日条目较多（适配 8.2.70、树先生规则融合、我的页清理、白屏实验等）散记于原 #!date 行；末了用户回旧改包版，恢复 getBottomNav 去 post+score（脚本行升 ?v=9）。
 
 [Rewrite]
-# === 1. LHC / cloinhc 原版原生 jq 规则 ===
-# 开屏 / 插屏 / 批量广告位
-response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*\/interfaceAd\/getOther/i then response.json.jq(`.ads = [] | .ad_code = -41`)
-# 激励免广告弹窗
-response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*\/reward-free-ad\/popup/i then response.json.jq(`.data.showPopup = false | .data.adpid = 0 | .data.hours = 0`)
-# 推荐信息流广告位
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsallapi\/recommend\/v2\/getRecommendList/i then response.json.jq(`.result.ad_flow = [] | .result.ad_poster |= (.is_ad = 0) | .result.ad_inside_pop |= (.is_ad = 0)`)
-# 帖子列表 / 专区广场 / 关注
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/topics\/getTopicThreads/i then response.json.jq(`.data.ad_flow = null`)
-# 所有专区顶部运营横幅
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/topics\/[0-9]+(\?|$)/i then response.json.jq(`.data.topicResources = [] | .data.operatingBanner = null | .operatingBanner = null`)
-# 我的应用九宫格数据源
-response if ${url} ~= /^https?:\/\/fairy\.mobileapi\.hupu\.com\/gallery\/getmod2/i then response.json.jq(`.data.game_mod.game_list = [] | .data.mang_mod.expert_list = [] | .data.zaowu_mod.play_list = []`)
-# 我的页：删除广告卡、推广九宫格、订阅容器卡片
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsallapi\/lego\/data/i then response.json.jq(`.data.cards |= map(select(.code != "advertisement" and .code != "multiIcon" and .code != "subscribe"))`)
-# 评分插眼 / 播客订阅
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplcommentapi\/bpl\/user\/score\/userspace\/score\/v2\/detail/i then response.json.jq(`del(.data.subscribeModuleList)`)
-# 新闻流「AI工坊」伪装帖
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/basketballapi\/news\/(recommendNewsCommonList|newsCommonList)/i then response.json.jq(`.result.newsCommonItems |= map(select((.data.newsDescribeInfo.describeInfo // "") != "AI工坊" and ((.data.linkUrl // "") | contains("activity-static.hupu.com/shaper") | not) and ((.data.newsContentLabel // "") | contains("drj_aigame_id") | not)))`)
-# 比赛详情页 Tab
-response if ${url} ~= /^https?:\/\/match-api\.hupu\.com\/.*\/matchallapi\/liveTabList/i then response.json.jq(`.result.categoryList |= map(select(.categoryId != "live_lottery" and .categoryId != "live_insight" and .categoryId != "live_odds" and .categoryId != "live_game" and (.categoryId | startswith("live_custom_") | not))) | .result.defaultCategoryId = (if .result.defaultCategoryId == "live_lottery" or .result.defaultCategoryId == "live_insight" or .result.defaultCategoryId == "live_odds" or .result.defaultCategoryId == "live_game" or (.result.defaultCategoryId | startswith("live_custom_")) then (.result.categoryList[0].categoryId // null) else .result.defaultCategoryId end)`)
-# 首页频道图标运营位（清理游戏入口，将「主队」移到「数据/积分榜」之前）
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplbffapi\/device\/v1\/nav\/content/i then response.json.jq(`.result.components |= map(if .code == "match" and (.data.eventInfo | type == "array") then (.data.eventInfo |= map(select(((.jumpLink // "") | test("shaper|activity-static")) | not))) elif .code == "prominentSlot" then (.data.configs |= (map(select(.title != "电竞工坊" and .title != "冠军经理" and .title != "足球游戏" and .title != "AI工坊" and .title != "NBA游戏")) | sort_by(if .title == "赛程" then 0 elif .title == "主队" then 1 elif .title == "数据" or .title == "积分榜" then 2 else 10 end))) else . end)`)
-# 搜索栏提示词「大家都在搜」
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/search\/v2\/hintkeylist/i then response.json.jq(`.result.list = [] | .result.banner = null`)
-# 搜索页榜单（影视榜/游戏榜等）
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/bbsrankapi\/bff\/v1\/rating\/list/i then response.json.jq(`.data.ratingItems = []`)
-# 首页推荐流「AI工坊」游戏帖 + 顶部横幅移除
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/buffer\/hotList/i then response.json.jq(`del(.result.topBanner) | .result.data |= map(select(.type != "aigameforge" and (.data.type // "") != "aigameforge" and ((.xid // "") | startswith("aigameforge") | not)))`)
+# 穿山甲聚合广告
+request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao\d?\.com\/api\/ad\/union\/sdk\/get_ads\/.*/ then reject(200)
 
-# === 2. 独有净化项 ===
-# 底部导航栏：仅保留「首页(home)」与「我的(more)」
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/nav\/getBottomNav/i then response.json.jq(`.result.normals.navItems |= (map(select(.code == "home" or .code == "more")) | to_entries | map(.value.order = (.key + 1) | .value)) | .result.normals.type = 2 | .result.navVersion = "E_" + (now | floor | tostring)`)
-# 我的页：移除「虎扑会员」与「虎扑红单会员」卡片
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplapi\/user\/v\d+\/more/i then response.json.jq(`del(.result.vipInfo, .result.redVipInfo)`)
-# 预览横幅
-response if ${url} ~= /^https?:\/\/(games|fairy)\.mobileapi\.hupu\.com\/.*\/mang\/preview\/banners/i then response.json.jq(`.data = null`)
-# 红点提示 / 热门标签 / 热搜词 / 比分Tab / 位置横幅
-^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bplapi\/reddot\/v\d+\/app\/getReddot reject-dict
-^https?:\/\/bbs\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bbsallapi\/tag\/v\d+\/heatTag reject-dict
-^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/search\/v\d+\/hotkeylist reject-dict
-^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bplcommentapi\/bpl\/score_tab\/groups reject-dict
-^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bplapi\/banner\/getLocationBanners reject-dict
+# 热启动白屏实验（本插件自有，非树先生规则）：config/app 下发的广告 SDK 启动超时组压到 100ms，验证白屏是否随之缩短，未定论可撤
+response if ${url} ~= /^https:\/\/goblin\.hupu\.com\/\d\/\d\.\d\.\d+\/config\/app/ then response.json.jq(`.data.boot_pre_timeout = 100 | .data.flow_pre_timeout = 100 | .data.gdt_timeout_boot = 100 | .data.tt_timeout = 100 | .data.tt_timeout_boot = 100 | .data.xm_timeout_boot = 100 | .data.ylh_sdk_timeout_boot = 100 | .data.ylh_sdk_timeout_flow = 100 | .data.huawei_timeout = 100 | if .data.sdkTimeOutList then .data.sdkTimeOutList |= map(if .dspTimeOutList then .dspTimeOutList |= map(.ms = 100) else . end) else . end`)
+
+# —— 以下融合自树先生（ishowshu/loon）的虎扑插件，接口均已用 8.2.70 抓包核对 ——
+# 我的页面游戏栏目
+request if ${url} ~= /^https:\/\/fairy\.mobileapi\.hupu\.com\/gallery\/getmod2/ then reject_dict(200)
+# 搜索框提示词
+request if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/search\/v2\/hintkeylist/ then reject_dict(200)
+# 专区tab最近浏览
+request if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/users\/browse\/topics/ then reject_dict(200)
+# 话题榜
+request if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/tag\/v1\/heatTag/ then reject_dict(200)
+# 评分榜
+request if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsrankapi\/bff\/v1\/rating\/list/ then reject_dict(200)
+# 我的页面vip推广：2026-11-29 按 8.1.9 抓包定案——橙色会员条文案就来自 vipInfo.textInfo/iconText（与截图逐字一致），hasVip 置 true 实测不撤条，改把 vipInfo/redVipInfo 整体置 null
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplapi\/user\/v1\/more/ then response.json.jq(`del(.result.inviteInfo) | .result.vipInfo = null | .result.redVipInfo = null`)
+# 推荐页横幅广告
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/buffer\/hotList/ then response.json.jq(`.result.topBanner = []`)
+# 专区顶部横幅
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/topics\/\d/ then response.json.jq(`.data.topicResources = []`)
+# 专区推荐tab
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/topics\/topicSquareDetail/ then response.json.jq(`.data.list |= map(select(.cate_id != -99))`)
+# 我的页区块卡片：删「我的应用」multiIcon、广告 advertisement、播客订阅/评分插眼 subscribe（该区块的容器卡，内容数据 userspace 清空实测无效、壳仍渲染，改删容器卡）；2026-11-29 补 userScore（8.1.9 抓包定案：「我的评分记录」整块就是这张空壳容器卡，内容由客户端填充，删卡即整块消失）
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/lego\/data/ then response.json.jq(`.data.cards |= map(select(.code != "multiIcon" and .code != "advertisement" and .code != "subscribe" and .code != "userScore"))`)
+# NBA页签到活动（并补删 adBanner 广告组件）
+response if ${url} ~= /^https:\/\/games\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bplbffapi\/device\/v1\/nav\/content/ then response.json.jq(`.result.components |= map(select(.order != 5 and .code != "adBanner"))`)
+# 虎扑广场顶部话题
+response if ${url} ~= /^https:\/\/bbs\.mobileapi\.hupu\.com\/\d\/\d\.\d\.\d+\/bbsallapi\/tab\/cardModule/ then response.json.jq(`.data = {}`)
+
+[Script]
+request if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*interfaceAd\/getOther\/.*/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with timeout=10, tag="虎扑-去广告含开屏"
+response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*interfaceAd\/getOther\/.*/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-去广告含开屏-响应兜底"
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/threads\/refactor\/.*/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-去问深聊"
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*bbsallapi\/recommend\/v2\/getRecommendList/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-去游戏推广卡"
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*bbsallapi\/recommend\/v2\/getRecommendList/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-去游戏推广卡-games域名"
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/[^\/]+\/[^\/]+\/bplapi\/device\/v1\/init/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-去首页热榜"
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/[^\/]+\/[^\/]+\/bplapi\/device\/v1\/frontendofflinepkg\/upgradeListByCodes/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-详情包换黑包"
+response if ${url} ~= /^https?:\/\/w1\.hoopchina\.com\.cn\/games\/static\/bbs-m-web\/.*\.css/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-详情页深色"
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/[^\/]+\/[^\/]+\/basketballapi\/news\/v3\/tab/ then script("https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/hupu.js?v=11") with requires_body=true, timeout=10, tag="虎扑-NBA入口精简"
 
 [MitM]
-hostname = goblin.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com, games.mobileapi.hupu.com, match-api.hupu.com
+hostname = games.mobileapi.hupu.com, w1.hoopchina.com.cn, bbs.mobileapi.hupu.com, goblin.hupu.com, fairy.mobileapi.hupu.com, bbsrankapi.hupu.com, api-access.pangolin-sdk-toutiao.com, api-access.pangolin-sdk-toutiao1.com
