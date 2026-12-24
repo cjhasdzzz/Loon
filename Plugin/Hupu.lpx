@@ -1,6 +1,6 @@
 #!name = 虎扑去广告
-#!desc = 纯原生 Rewrite v2 / jq 版（零外部脚本）：在 16:10 修复版基础上补全字节 TNC 调度域名（tnc0/tnc3-alisc1.zijieapi.com）与神马 SDK 日志（sdk-log.partner.sm.cn）REJECT 秒断，全面消除开屏瀑布流超时等待；停用 themis.hupu.com/ab 冲突开关改写；其余顶栏/底栏/信息流/详情页/搜索/我的页规则保持不变。
-#!date = 2026-12-24 16:14:00
+#!desc = 纯原生 Rewrite v2 / jq 版（零外部脚本）：基于 16:14 版新增 themis.hupu.com/ab 极简开屏广告开关测试（仅将 ad_ios_hot_launch_v2 / frombackopenad_v2_ios / ad_ios_splash_interval 置 "0"，不动任何布局开关）；其余广告秒断、顶栏/底栏/信息流/详情页/搜索/我的页规则保持不变。
+#!date = 2026-12-24 16:42:00
 #!author = cjhasdzzz, ZenmoFeiShi, LHC, gh2yy, ishowshu
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!loon_version = 3.5.1(998)
@@ -45,9 +45,8 @@ response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*interfaceAd\/getOther/i 
 # 激励免广告弹窗
 response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*\/reward-free-ad\/popup/i then response.json.jq(`if type == "object" and (.data | type == "object") then .data.showPopup = false | .data.adpid = 0 | .data.hours = 0 else . end`)
 
-# === 2. A/B 开关布局实测（已停用：强改底层版本开关会导致 8.2.67 冷启动白屏约 5s） ===
-# response if ${url} ~= /^https?:\/\/themis\.hupu\.com\/ab(?:\/|\?|$)/i then response.json.jq(`if type == "object" then (if (.CLIENT | type == "object") and (.CLIENT.content | type == "array") then .CLIENT.content |= map(if type == "object" and has("k") and has("v") then if .k == "nav1new" or .k == "nav2new" or .k == "nav2" or .k == "hotnaviios" or .k == "homepage" or .k == "iosNewVersion800V2" or .k == "v8total" or .k == "deeptalkentrance_ios" or .k == "searchai_iOS" or .k == "search_new" or .k == "header_content" then .v = "0" elif .k == "iOS27_tabbar_position" or .k == "bufferstyle2025" then .v = "1" else . end else . end) else . end) | (if (.H5 | type == "object") and (.H5.content | type == "array") then .H5.content |= map(if type == "object" and has("k") and has("v") then if .k == "nav1new" or .k == "nav2new" or .k == "nav2" or .k == "hotnaviios" or .k == "homepage" or .k == "iosNewVersion800V2" or .k == "v8total" or .k == "deeptalkentrance_ios" or .k == "searchai_iOS" or .k == "search_new" or .k == "header_content" then .v = "0" elif .k == "iOS27_tabbar_position" or .k == "bufferstyle2025" then .v = "1" else . end else . end) else . end) else . end`)
-# response if ${url} ~= /^https?:\/\/themis\.hupu\.com\/ab(?:\/|\?|$)/i then response.json.jq(`if type == "object" then (if (.CLIENT | type == "object") and (.CLIENT.content | type == "array") then .CLIENT.content |= map(if type == "object" and has("k") and has("v") then if .k == "nav1new" or .k == "nav2new" or .k == "nav2" or .k == "hotnaviios" or .k == "homepage" or .k == "iosNewVersion800V2" or .k == "v8total" or .k == "deeptalkentrance_ios" or .k == "searchai_iOS" then .v = "0" else . end else . end) else . end) | (if (.H5 | type == "object") and (.H5.content | type == "array") then .H5.content |= map(if type == "object" and has("k") and has("v") then if .k == "nav1new" or .k == "nav2new" or .k == "nav2" or .k == "hotnaviios" or .k == "homepage" or .k == "iosNewVersion800V2" or .k == "v8total" or .k == "deeptalkentrance_ios" or .k == "searchai_iOS" then .v = "0" else . end else . end) else . end) else . end`)
+# === 2. A/B 纯开屏广告开关最小验证（themis.hupu.com/ab，不动布局开关） ===
+response if ${url} ~= /^https?:\/\/themis\.hupu\.com\/ab(?:\/|\?|$)/i then response.json.jq(`if type == "object" then (if (.CLIENT | type == "object") and (.CLIENT.content | type == "array") then .CLIENT.content |= map(if type == "object" and has("k") and has("v") and (.k == "ad_ios_hot_launch_v2" or .k == "frombackopenad_v2_ios" or .k == "ad_ios_splash_interval") then .v = "0" else . end) else . end) | (if (.H5 | type == "object") and (.H5.content | type == "array") then .H5.content |= map(if type == "object" and has("k") and has("v") and (.k == "ad_ios_hot_launch_v2" or .k == "frombackopenad_v2_ios" or .k == "ad_ios_splash_interval") then .v = "0" else . end) else . end) else . end`)
 
 # === 3. 首页顶栏频道（8.2.67 抓包定案） ===
 # 顶栏频道全量清单：移除「热榜(hotRank)」「视频(videofeed)」「AI工坊(aiai)」并刷新 navVersion（暂保留综合/推荐 buffer 防默认回落异常）
@@ -116,4 +115,4 @@ request if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bplc
 request if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/\d+\/[\d.]+\/bplapi\/banner\/getLocationBanners/i then reject_dict(200)
 
 [MitM]
-hostname = goblin.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com, games.mobileapi.hupu.com, match-api.hupu.com
+hostname = goblin.hupu.com, bbs.mobileapi.hupu.com, fairy.mobileapi.hupu.com, games.mobileapi.hupu.com, match-api.hupu.com, themis.hupu.com
