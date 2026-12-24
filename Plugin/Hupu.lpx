@@ -1,24 +1,37 @@
 #!name = 虎扑去广告
-#!desc = 纯原生 Rewrite v2 / jq 版（零外部脚本）：基于 13:51 版本仅修复启动约 5s 白屏（停用 themis.hupu.com/ab 冲突开关改写、穿山甲广告改为纯 Rule 秒断并移出 MitM），其余规则与结构保持不变。
-#!date = 2026-12-24 15:47:00
+#!desc = 纯原生 Rewrite v2 / jq 版（零外部脚本）：在 16:10 修复版基础上补全字节 TNC 调度域名（tnc0/tnc3-alisc1.zijieapi.com）与神马 SDK 日志（sdk-log.partner.sm.cn）REJECT 秒断，全面消除开屏瀑布流超时等待；停用 themis.hupu.com/ab 冲突开关改写；其余顶栏/底栏/信息流/详情页/搜索/我的页规则保持不变。
+#!date = 2026-12-24 16:14:00
 #!author = cjhasdzzz, ZenmoFeiShi, LHC, gh2yy, ishowshu
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!loon_version = 3.5.1(998)
 
 [Rule]
-# 拦截第三方广告与统计 SDK（完整保留 LHC 原版；补全 pangolin-sdk-toutiao.com 秒断防开屏白屏；若抖音偶发异常可注释 snssdk.com）
+# 拦截第三方广告与统计 SDK（全部 REJECT 秒断，避免开屏瀑布流逐家超时；若抖音偶发异常可注释 snssdk.com）
 DOMAIN-SUFFIX,pangolin-sdk-toutiao.com,REJECT
 DOMAIN-SUFFIX,pangolin-sdk-toutiao1.com,REJECT
 DOMAIN-SUFFIX,pglstatp-toutiao.com,REJECT
 DOMAIN-SUFFIX,snssdk.com,REJECT
 DOMAIN,mon.zijieapi.com,REJECT
 DOMAIN,log.zijieapi.com,REJECT
+DOMAIN,tnc0-alisc1.zijieapi.com,REJECT
+DOMAIN,tnc3-alisc1.zijieapi.com,REJECT
 DOMAIN-SUFFIX,volceapplog.com,REJECT
 DOMAIN-SUFFIX,ctobsnssdk.com,REJECT
 DOMAIN,apmplus.volces.com,REJECT
 DOMAIN,sdk.e.qq.com,REJECT
 DOMAIN,sdkquic.e.qq.com,REJECT
+DOMAIN-SUFFIX,gdt.qq.com,REJECT
+DOMAIN,adsmind.gdtimg.com,REJECT
+DOMAIN,pgdt.gtimg.cn,REJECT
+DOMAIN,open.e.kuaishou.com,REJECT
+DOMAIN-SUFFIX,kuaishouzt.com,REJECT
+DOMAIN,mobads.baidu.com,REJECT
+DOMAIN,mobads-logs.baidu.com,REJECT
+DOMAIN,adservice.sigmob.cn,REJECT
+DOMAIN,adashx.m.taobao.com,REJECT
 DOMAIN-SUFFIX,umeng.com,REJECT
+DOMAIN,ulogs.umengcloud.com,REJECT
+DOMAIN,sdk-log.partner.sm.cn,REJECT
 DOMAIN,lamps-api.hoorahgo.com,REJECT
 
 [Rewrite]
