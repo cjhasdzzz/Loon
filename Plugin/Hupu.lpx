@@ -1,7 +1,7 @@
 #!name = 虎扑去广告
 #!desc = 纯原生 Rewrite v2 / jq 版（零外部脚本）：基于 16:14 版新增 themis.hupu.com/ab 极简开屏广告开关测试（仅将 ad_ios_hot_launch_v2 / frombackopenad_v2_ios / ad_ios_splash_interval 置 "0"，不动任何布局开关）；其余广告秒断、顶栏/底栏/信息流/详情页/搜索/我的页规则保持不变。
 #!date = 2026-12-24 16:42:00
-#!author = cjhasdzzz, ZenmoFeiShi, LHC, gh2yy, ishowshu
+#!author = cjhasdzzz,ZenmoFeiShi,LHC,gh2yy,ishowshu
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!loon_version = 3.5.1(998)
 
