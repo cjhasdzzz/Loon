@@ -1,6 +1,6 @@
 #!name = 虎扑去广告
-#!desc = 纯原生 Rewrite v2 / jq 版（零外部脚本）：基于 16:14 版新增 themis.hupu.com/ab 极简开屏广告开关测试（仅将 ad_ios_hot_launch_v2 / frombackopenad_v2_ios / ad_ios_splash_interval 置 "0"，不动任何布局开关）；其余广告秒断、顶栏/底栏/信息流/详情页/搜索/我的页规则保持不变。
-#!date = 2026-12-24 16:42:00
+#!desc = 移除虎扑开屏及信息流广告、顶栏热榜/视频/AI工坊、底部多余导航、帖子页「问AI」、首页及专区横幅、NBA签到、广场话题、搜索榜单、我的页面多余模块及各类弹窗推广。
+#!date = 2026-12-24 17:25:00
 #!author = cjhasdzzz,ZenmoFeiShi,LHC,gh2yy,ishowshu
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!loon_version = 3.5.1(998)
@@ -35,34 +35,32 @@ DOMAIN,sdk-log.partner.sm.cn,REJECT
 DOMAIN,lamps-api.hoorahgo.com,REJECT
 
 [Rewrite]
-# === 1. 广告拦截与开屏/白屏优化 ===
-# 穿山甲聚合广告已改由上方 [Rule] 直接 REJECT 秒断（避免 MitM + reject(200) 拖慢开屏）
-# request if ${url} ~= /^https?:\/\/api-access\.pangolin-sdk-toutiao\d?\.com\/api\/ad\/union\/sdk\/get_ads\/.*/i then reject(200)
-# 热启动白屏实验（广告 SDK 超时组压到 100ms，未定论，无效或异常可注释）
+# === 1. 广告拦截与开屏优化 ===
+# 热启动/开屏白屏优化（广告 SDK 超时组压到 100ms）
 response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*\/config\/app(?:\?|$)/i then response.json.jq(`if type == "object" and (.data | type == "object") then .data.boot_pre_timeout = 100 | .data.flow_pre_timeout = 100 | .data.gdt_timeout_boot = 100 | .data.tt_timeout = 100 | .data.tt_timeout_boot = 100 | .data.xm_timeout_boot = 100 | .data.ylh_sdk_timeout_boot = 100 | .data.ylh_sdk_timeout_flow = 100 | .data.huawei_timeout = 100 | (if (.data.sdkTimeOutList | type == "array") then .data.sdkTimeOutList |= map(if type == "object" and (.dspTimeOutList | type == "array") then .dspTimeOutList |= map(if type == "object" then .ms = 100 else . end) else . end) else . end) else . end`)
 # 开屏 / 插屏 / 批量广告位（合并 gh2yy 的 interval 与 show_type 字段）
 response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*interfaceAd\/getOther/i then response.json.jq(`if type == "object" then .ads = [] | .ad_code = -41 | (if has("interval") then .interval = 0 else . end) | (if (has("show_type") | not) then .show_type = 0 else . end) else . end`)
 # 激励免广告弹窗
 response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*\/reward-free-ad\/popup/i then response.json.jq(`if type == "object" and (.data | type == "object") then .data.showPopup = false | .data.adpid = 0 | .data.hours = 0 else . end`)
 
-# === 2. A/B 纯开屏广告开关最小验证（themis.hupu.com/ab，不动布局开关） ===
-response if ${url} ~= /^https?:\/\/themis\.hupu\.com\/ab(?:\/|\?|$)/i then response.json.jq(`if type == "object" then (if (.CLIENT | type == "object") and (.CLIENT.content | type == "array") then .CLIENT.content |= map(if type == "object" and has("k") and has("v") and (.k == "ad_ios_hot_launch_v2" or .k == "frombackopenad_v2_ios" or .k == "ad_ios_splash_interval") then .v = "0" else . end) else . end) | (if (.H5 | type == "object") and (.H5.content | type == "array") then .H5.content |= map(if type == "object" and has("k") and has("v") and (.k == "ad_ios_hot_launch_v2" or .k == "frombackopenad_v2_ios" or .k == "ad_ios_splash_interval") then .v = "0" else . end) else . end) else . end`)
+# === 2. A/B 开关（仅关闭「问AI / 深聊」入口，不动布局开关） ===
+response if ${url} ~= /^https?:\/\/themis\.hupu\.com\/ab(?:\/|\?|$)/i then response.json.jq(`if type == "object" then (if (.CLIENT | type == "object") and (.CLIENT.content | type == "array") then .CLIENT.content |= map(if type == "object" and has("k") and has("v") and (.k == "deeptalkentrance_ios" or .k == "deeptalk_topic_new") then .v = "0" else . end) else . end) | (if (.H5 | type == "object") and (.H5.content | type == "array") then .H5.content |= map(if type == "object" and has("k") and has("v") and (.k == "deeptalkentrance_ios" or .k == "deeptalk_topic_new") then .v = "0" else . end) else . end) else . end`)
 
 # === 3. 首页顶栏频道（8.2.67 抓包定案） ===
-# 顶栏频道全量清单：移除「热榜(hotRank)」「视频(videofeed)」「AI工坊(aiai)」并刷新 navVersion（暂保留综合/推荐 buffer 防默认回落异常）
+# 顶栏频道全量清单：移除「热榜(hotRank)」「视频(videofeed)」「AI工坊(aiai)」并刷新 navVersion
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bpldeviceapi\/device\/v1\/nav\/detail(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") and (.result.topNav | type == "object") and (.result.topNav.navs | type == "array") then .result.topNav.navs |= map(select(if type == "object" then ((.en // "") != "hotRank" and (.en // "") != "videofeed" and (.en // "") != "aiai") else true end)) | .result.topNav.navVersion = ((now | floor) - 1700000000) else . end`)
 # 顶栏频道更新同步（userTopNav）：必须与 nav/detail 同步过滤并刷新 version
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplapi\/device\/v1\/update(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") and (.result.data | type == "array") then .result.data |= map(if type == "object" and .bizKey == "userTopNav" and (.value | type == "array") then (.value |= map(select(if type == "object" then ((.en // "") != "hotRank" and (.en // "") != "videofeed" and (.en // "") != "aiai") else true end))) | .version = ((now | floor) - 1700000000) else . end) else . end`)
-# 首页启动默认目标频道：测试 A/B 布局期间临时注释，测完如需默认进 NBA 再取消注释
+# 首页启动默认目标频道（可选：取消注释以默认进入 NBA）
 # response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplapi\/device\/v1\/nav\/getTargetTopNav(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") then .result.schema = "huputiyu://tabnav?tab=home&en=nba" | .result.versionCode = (((now | floor) - 1700000000) | tostring) else . end`)
-# 一级导航兜底（单行布局 A/B 时生效）：删除 clientLevelOneNavV2 / clientLevelOneNav 的 hotRank
+# 一级导航兜底：删除 clientLevelOneNavV2 / clientLevelOneNav 的 hotRank
 response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/[^\/]+\/[^\/]+\/bplapi\/device\/v1\/init(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") then (if (.result.clientLevelOneNavV2 | type == "array") then .result.clientLevelOneNavV2 |= map(select(if type == "object" then (.en // "") != "hotRank" and (((.schema // "") | tostring) | contains("hotRank") | not) else true end)) else . end) | (if (.result.clientLevelOneNav | type == "array") then .result.clientLevelOneNav |= map(select(if type == "object" then (.en // "") != "hotRank" and (((.schema // "") | tostring) | contains("hotRank") | not) else true end)) else . end) else . end`)
 
-# === 4. 推荐流、新闻流、详情页与赛事（已将 hupu.js 核心逻辑转为原生 jq） ===
-# 推荐信息流：LHC 广告位清理 + hupu.js v3.2 游戏推广卡递归过滤（bbs 与 games 双域名；若日志报 walk 错误可删去 | walk(...) 后半段）
+# === 4. 推荐流、新闻流、详情页与赛事 ===
+# 推荐信息流：LHC 广告位清理 + v3.2 游戏推广卡递归过滤（bbs 与 games 双域名）
 response if ${url} ~= /^https?:\/\/(bbs|games)\.mobileapi\.hupu\.com\/.*bbsallapi\/recommend\/v2\/getRecommendList/i then response.json.jq(`(if type == "object" and (.result | type == "object") then .result.ad_flow = [] | (if (.result.ad_poster | type == "object") then .result.ad_poster.is_ad = 0 else . end) | (if (.result.ad_inside_pop | type == "object") then .result.ad_inside_pop.is_ad = 0 else . end) else . end) | walk(if type == "array" then map(select(if type == "object" then ((tostring) as $s | (($s | test("\"actionButtonTitle\"|\"actionButtonScheme\"|\"actionLabelName\"|shaper/review-covers")) or (([($s | contains("读取进度")), ($s | test("JRs ?玩过")), ($s | contains("你玩过的")), ($s | test("drj_aigame|shaper/published|/shaper/"))] | map(select(.)) | length) >= 2)) | not) else true end)) else . end)`)
-# 帖子详情页：关闭「问深聊」（顶栏问 AI、帖下卡与评论区 @深聊 引导）
-response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/threads\/refactor\//i then response.json.jq(`if type == "object" and (.data | type == "object") and (.data.deepTalk | type == "object") then .data.deepTalk |= (.needShow = false | .replyAiShow = false | .guideName = "" | .guideNameSubtitle = "" | .replyGuideName = "" | .iconName = "") else . end`)
+# 帖子详情页：直接置空 deepTalk，移除右上角「问AI」、帖下卡与评论区 @深聊 引导
+response if ${url} ~= /^https?:\/\/bbs\.mobileapi\.hupu\.com\/.*\/threads\/refactor\//i then response.json.jq(`if type == "object" and (.data | type == "object") then .data.deepTalk = null else . end`)
 # 帖子详情页深色纯黑（可选：取消下面注释以将离线包 bbs-detailapp-opg 替换为 gh2yy 改色包 v12564，跨版本可能排版异常）
 # response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/[^\/]+\/[^\/]+\/bplapi\/device\/v1\/frontendofflinepkg\/upgradeListByCodes(?:\?|$)/i then response.json.jq(`if type == "object" then .result = (if (.result | type == "array") then .result else [] end) | if any(.result[]; type == "object" and (.package | type == "object") and .package.appId == "bbs-detailapp-opg") then .result |= map(if type == "object" and (.package | type == "object") and .package.appId == "bbs-detailapp-opg" then .package.url = "https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/bbs-detailapp-black.zip" | .package.md5 = "547b1880de162e5af8cb8d6b14e5d6f1" | .package.version = 12564 else . end) else .result += [{"code":1,"package":{"type":"zip","version":12564,"url":"https://raw.githubusercontent.com/gh2yy/Loon-Plugins/main/bbs-detailapp-black.zip","md5":"547b1880de162e5af8cb8d6b14e5d6f1","appId":"bbs-detailapp-opg","appCode":310001}}] end else . end`)
 # NBA 页快捷入口精简：移除「战术百科」与「2K手游」
