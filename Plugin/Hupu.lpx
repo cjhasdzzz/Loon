@@ -1,7 +1,7 @@
 #!name = 虎扑去广告
 #!desc = 移除虎扑开屏及信息流广告、顶栏热榜/视频/AI工坊、底部多余导航、帖子页「问AI」、首页及专区横幅、NBA签到、广场话题、搜索榜单、我的页面多余模块及各类弹窗推广。
 #!date = 2026-12-25 11:04:00
-#!author = cjhasdzzz, ZenmoFeiShi, LHC, gh2yy, ishowshu
+#!author = cjhasdzzz,ZenmoFeiShi,LHC,gh2yy,ishowshu
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!loon_version = 3.5.1(998)
 
