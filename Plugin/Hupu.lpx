@@ -1,7 +1,7 @@
 #!name = 虎扑去广告
-#!desc = 移除虎扑开屏及信息流广告、顶栏热榜/视频/AI工坊、底部多余导航、帖子页「问AI」、首页及专区横幅、NBA签到、广场话题、搜索榜单、我的页面多余模块及各类弹窗推广。
-#!date = 2026-12-25 11:04:00
-#!author = cjhasdzzz,ZenmoFeiShi,LHC,gh2yy,ishowshu
+#!desc = 移除虎扑开屏及信息流广告、顶栏推荐/热榜/视频/AI工坊、底部多余导航、帖子页「问AI」、首页及专区横幅、NBA签到、广场话题、搜索榜单、我的页面多余模块及各类弹窗推广，并支持冷启动默认进入NBA频道。
+#!date = 2026-12-26 06:50:00
+#!author = cjhasdzzz, ZenmoFeiShi, LHC, gh2yy, ishowshu
 #!icon = https://raw.githubusercontent.com/luestr/IconResource/main/App_icon/120px/HUPU.png
 #!loon_version = 3.5.1(998)
 
@@ -51,15 +51,15 @@ response if ${url} ~= /^https?:\/\/goblin\.hupu\.com\/.*\/reward-free-ad\/popup/
 # === 2. A/B 开关（仅关闭「问AI / 深聊」入口，不动布局开关） ===
 response if ${url} ~= /^https?:\/\/themis\.hupu\.com\/ab(?:\/|\?|$)/i then response.json.jq(`if type == "object" then (if (.CLIENT | type == "object") and (.CLIENT.content | type == "array") then .CLIENT.content |= map(if type == "object" and has("k") and has("v") and (.k == "deeptalkentrance_ios" or .k == "deeptalk_topic_new") then .v = "0" else . end) else . end) | (if (.H5 | type == "object") and (.H5.content | type == "array") then .H5.content |= map(if type == "object" and has("k") and has("v") and (.k == "deeptalkentrance_ios" or .k == "deeptalk_topic_new") then .v = "0" else . end) else . end) else . end`)
 
-# === 3. 首页顶栏频道 ===
-# 顶栏频道全量清单：移除「热榜(hotRank)」「视频(videofeed)」「AI工坊(aiai)」并刷新 navVersion（如需一并移除「推荐」，追加 and (.en // "") != "buffer"）
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bpldeviceapi\/device\/v1\/nav\/detail(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") and (.result.topNav | type == "object") and (.result.topNav.navs | type == "array") then .result.topNav.navs |= map(select(if type == "object" then ((.en // "") != "hotRank" and (.en // "") != "videofeed" and (.en // "") != "aiai") else true end)) | .result.topNav.navVersion = ((now | floor) - 1700000000) else . end`)
+# === 3. 首页顶栏频道与默认落点 ===
+# 顶栏频道全量清单：移除「推荐(buffer)」「热榜(hotRank)」「视频(videofeed)」「AI工坊(aiai)」并刷新 navVersion
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bpldeviceapi\/device\/v1\/nav\/detail(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") and (.result.topNav | type == "object") and (.result.topNav.navs | type == "array") then .result.topNav.navs |= map(select(if type == "object" then ((.en // "") != "buffer" and (.en // "") != "hotRank" and (.en // "") != "videofeed" and (.en // "") != "aiai") else true end)) | .result.topNav.navVersion = ((now | floor) - 1700000000) else . end`)
 # 顶栏频道更新同步（userTopNav）：必须与 nav/detail 同步过滤并刷新 version
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplapi\/device\/v1\/update(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") and (.result.data | type == "array") then .result.data |= map(if type == "object" and .bizKey == "userTopNav" and (.value | type == "array") then (.value |= map(select(if type == "object" then ((.en // "") != "hotRank" and (.en // "") != "videofeed" and (.en // "") != "aiai") else true end))) | .version = ((now | floor) - 1700000000) else . end) else . end`)
-# 首页启动默认目标频道（可选：取消注释以默认进入 NBA）
-# response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplapi\/device\/v1\/nav\/getTargetTopNav(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") then .result.schema = "huputiyu://tabnav?tab=home&en=nba" | .result.versionCode = (((now | floor) - 1700000000) | tostring) else . end`)
-# 一级导航兜底：删除 clientLevelOneNavV2 / clientLevelOneNav 的 hotRank
-response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/[^\/]+\/[^\/]+\/bplapi\/device\/v1\/init(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") then (if (.result.clientLevelOneNavV2 | type == "array") then .result.clientLevelOneNavV2 |= map(select(if type == "object" then (.en // "") != "hotRank" and (((.schema // "") | tostring) | contains("hotRank") | not) else true end)) else . end) | (if (.result.clientLevelOneNav | type == "array") then .result.clientLevelOneNav |= map(select(if type == "object" then (.en // "") != "hotRank" and (((.schema // "") | tostring) | contains("hotRank") | not) else true end)) else . end) else . end`)
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplapi\/device\/v1\/update(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") and (.result.data | type == "array") then .result.data |= map(if type == "object" and .bizKey == "userTopNav" and (.value | type == "array") then (.value |= map(select(if type == "object" then ((.en // "") != "buffer" and (.en // "") != "hotRank" and (.en // "") != "videofeed" and (.en // "") != "aiai") else true end))) | .version = ((now | floor) - 1700000000) else . end) else . end`)
+# 首页冷启动默认目标频道：锁定 NBA（兼容 result 为 null 的返回）
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/.*\/bplapi\/device\/v1\/nav\/getTargetTopNav(?:\?|$)/i then response.json.jq(`if type == "object" then .result = ((if (.result | type == "object") then .result else {} end) | .schema = "huputiyu://tabnav?tab=home&en=nba" | .versionCode = (((now | floor) - 1700000000) | tostring)) else . end`)
+# 一级导航兜底：删除 clientLevelOneNavV2 / clientLevelOneNav 的 buffer 与 hotRank
+response if ${url} ~= /^https?:\/\/games\.mobileapi\.hupu\.com\/[^\/]+\/[^\/]+\/bplapi\/device\/v1\/init(?:\?|$)/i then response.json.jq(`if type == "object" and (.result | type == "object") then (if (.result.clientLevelOneNavV2 | type == "array") then .result.clientLevelOneNavV2 |= map(select(if type == "object" then (.en // "") != "buffer" and (.en // "") != "hotRank" and (((.schema // "") | tostring) | (contains("hotRank") or contains("en=buffer")) | not) else true end)) else . end) | (if (.result.clientLevelOneNav | type == "array") then .result.clientLevelOneNav |= map(select(if type == "object" then (.en // "") != "buffer" and (.en // "") != "hotRank" and (((.schema // "") | tostring) | (contains("hotRank") or contains("en=buffer")) | not) else true end)) else . end) else . end`)
 
 # === 4. 推荐流、新闻流、详情页与赛事 ===
 # 推荐信息流：LHC 广告位清理 + v3.2 游戏推广卡递归过滤（bbs 与 games 双域名；若日志报 walk 错误或误删可删去 | walk(...) 后半段）
