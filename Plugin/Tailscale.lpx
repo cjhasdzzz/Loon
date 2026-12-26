@@ -1,0 +1,22 @@
+#!name = Tailscale 分流
+#!desc = 控制面与管理后台走代理，官方 DERP 中继与日志直连。启用后请在插件详情页为 PROXY 绑定稳定的代理策略组。
+#!author = cjhasdzzz
+#!homepage = https://github.com/cjhasdzzz/Loon
+#!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/tailscale.png
+#!date = 2026-12-26
+#!tag = 分流,Tailscale
+
+[Rule]
+# 官方 DERP 中继优先直连（必须位于 DOMAIN-SUFFIX,tailscale.com 之前）
+# 若确认无法 P2P 打洞且必须走海外官方 DERP，可将本行 DIRECT 改为 PROXY
+AND,((DOMAIN-SUFFIX,tailscale.com),(DOMAIN-KEYWORD,derp)),DIRECT
+
+# 遥测日志走直连（避免 REJECT 触发客户端高频重试）
+DOMAIN,log.tailscale.com,DIRECT
+DOMAIN-SUFFIX,log.tailscale.io,DIRECT
+
+# 控制面（controlplane）、认证（login）、管理后台（console）、API 与官网统一走代理
+DOMAIN-SUFFIX,tailscale.com,PROXY
+
+# 可选：仅在 macOS 并行运行官方 Tailscale 客户端且主配置兜底为代理影响 STUN 打洞时取消注释
+# AND,((PROTOCOL,UDP),(DEST-PORT,3478)),DIRECT
