@@ -1,9 +1,9 @@
 /**
  * @name 腾讯体育净化
- * @description 适配 Loon Script v2，移除腾讯体育开屏广告、青少年弹窗、SDK 广告、底部会员 Tab、我的页面多余模块（仅保留顶部账号区并隐藏开通会员引导）、频道右下角悬浮挂件、搜索热词、右上角金币、热门赛程横条及信息流广告，并改写默认落页为 NBA。
+ * @description 适配 Loon Script v2，移除腾讯体育开屏广告、青少年弹窗、SDK 广告、底部会员 Tab、我的页面冗余模块（保留账号区与常用入口，移除彩经中心等下方卡片）、频道右下角悬浮挂件、搜索热词、右上角金币、热门赛程横条及信息流广告，并改写默认落页为 NBA。
  * @author cjhasdzzz (https://github.com/cjhasdzzz), ZenmoFeiShi (https://t.me/ZenmoFeiShi)
  * @date 2026-12-26
- * @version 1.3.3
+ * @version 1.3.4
  * @platform Loon >= 3.5.1(998)
  *
  * @features
@@ -12,7 +12,7 @@
  * 3. 全局配置净化：隐藏 init/config 中间会员 Tab，清空 needWidget，关闭客户端 httpDns，设置 defaultColumnId=100000 与 recmdFeed=0
  * 4. 首页频道优化：修改 GetColumn 中的 jumpColumnId=100000（默认落页 NBA），清空 needWidget，并从频道管理列表中移除彩经中心（100205）
  * 5. 悬浮挂件清理：清空 ResourceCGI/ColumnWidget 响应，移除右下角活动浮窗
- * 6. 我的页面极简：清空 user/homePageV2 中的 commonEntrance、moduleList、extraEntrance、vipModuleList 及 popWindow，并保留顶部账号区结构仅清空 notVip 文案与开通按钮图标
+ * 6. 我的页面精简：完整保留 user 账号区与 commonEntrance 常用入口，移除 moduleList 中的冗余模块（804/808/810/816/817 及 lottery 彩经中心）并清空弹窗字段
  * 7. 角标与浮层净化：清空 m/match/liveSum 直播角标及 match/multiUpdate 赛事更新浮层
  * 8. 首页与信息流净化：移除 feeds/home 与 feeds/list 中的搜索热词、金币图标、热门赛事条（type: 1120）及广告字段
  * 9. SSP 信息流广告：通过 http-request（需 requires-body=true）记录目标请求，在 http-response 阶段校验 channel_id=7247 后清空广告单
@@ -201,73 +201,19 @@
     return changed;
   }
 
-  function tsqxCleanMyPage(d) {
-    var changed = false, u, nv, btn;
-    if (Array.isArray(d.commonEntrance) && d.commonEntrance.length) {
-      d.commonEntrance = [];
-      changed = true;
+  function tsqxDropMyModules(a) {
+    // 804=横幅广告, 808=彩经中心(lottery), 810=游戏中心, 816=我的金币, 817=推荐服务
+    var drop = { "804": true, "808": true, "810": true, "816": true, "817": true }, keep = [], i, x, t;
+    if (!Array.isArray(a)) return false;
+    for (i = 0; i < a.length; i++) {
+      x = a[i]; t = x && Number(x.moduleType);
+      if (drop[String(t)] || (x && x.enName === "lottery")) continue;
+      keep.push(x);
     }
-    if (Array.isArray(d.extraEntrance) && d.extraEntrance.length) {
-      d.extraEntrance = [];
-      changed = true;
-    }
-    if (Array.isArray(d.moduleList) && d.moduleList.length) {
-      d.moduleList = [];
-      changed = true;
-    }
-    if (Array.isArray(d.moduleIndex) && d.moduleIndex.length) {
-      d.moduleIndex = [];
-      changed = true;
-    }
-    if (Array.isArray(d.vipModuleList) && d.vipModuleList.length) {
-      d.vipModuleList = [];
-      changed = true;
-    }
-    if (d.popWindow && typeof d.popWindow === "object" && Object.keys(d.popWindow).length) {
-      d.popWindow = {};
-      changed = true;
-    }
-    u = d.user;
-    if (u && typeof u === "object") {
-      // 保留 notVip 与 button 对象结构，仅清空文案、按钮图片与跳转链接，避免触发空态页
-      nv = u.notVip;
-      if (nv && typeof nv === "object") {
-        if (nv.title && typeof nv.title === "object" && nv.title.desc) {
-          nv.title.desc = "";
-          changed = true;
-        }
-        if (nv.subTitle && typeof nv.subTitle === "object" && Array.isArray(nv.subTitle.text) && nv.subTitle.text.length) {
-          nv.subTitle.text = [];
-          changed = true;
-        }
-        if (nv.jumpData && nv.jumpData.param && nv.jumpData.param.url) {
-          nv.jumpData.param.url = "";
-          changed = true;
-        }
-      }
-      btn = u.button;
-      if (btn && typeof btn === "object") {
-        if (btn.icon && typeof btn.icon === "object") {
-          if (btn.icon.light) {
-            btn.icon.light = "";
-            changed = true;
-          }
-          if (btn.icon.dark) {
-            btn.icon.dark = "";
-            changed = true;
-          }
-        }
-        if (btn.jumpData && btn.jumpData.param && btn.jumpData.param.url) {
-          btn.jumpData.param.url = "";
-          changed = true;
-        }
-      }
-      if (u.vipAd) {
-        u.vipAd = null;
-        changed = true;
-      }
-    }
-    return changed;
+    if (keep.length === a.length) return false;
+    a.length = 0;
+    for (i = 0; i < keep.length; i++) a.push(keep[i]);
+    return true;
   }
 
   function tsqxDropLotteryColumn(a) {
@@ -398,8 +344,13 @@
 
     if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/user\/homePageV2(?:\?|$)/.test(url)) {
       d = o && o.data;
-      if (!d || typeof d !== "object" || !tsqxCleanMyPage(d)) return {};
-      return { body: JSON.stringify(o) };
+      if (!d || typeof d !== "object") return {};
+      if (tsqxDropMyModules(d.moduleList)) changed = true;
+      if (d.popWindow && typeof d.popWindow === "object" && Object.keys(d.popWindow).length) {
+        d.popWindow = {};
+        changed = true;
+      }
+      return changed ? { body: JSON.stringify(o) } : {};
     }
 
     if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/m\/match\/liveSum(?:\?|$)/.test(url)) {
