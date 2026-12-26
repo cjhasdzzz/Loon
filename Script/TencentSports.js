@@ -1,19 +1,21 @@
 /**
  * @name 腾讯体育净化
- * @description 适配 Loon Script v2，移除腾讯体育开屏广告、青少年弹窗、SDK 广告、底部会员 Tab、我的页面冗余模块、搜索热词、右上角金币、热门赛程横条及信息流广告。
+ * @description 适配 Loon Script v2，移除腾讯体育开屏广告、青少年弹窗、SDK 广告、底部会员 Tab、我的页面多余模块（仅保留顶部账号区并隐藏开通会员引导）、频道右下角悬浮挂件、搜索热词、右上角金币、热门赛程横条及信息流广告，并改写默认落页为 NBA。
  * @author cjhasdzzz (https://github.com/cjhasdzzz), ZenmoFeiShi (https://t.me/ZenmoFeiShi)
- * @date 2026-12-05
- * @version 1.2.0
+ * @date 2026-12-26
+ * @version 1.3.2
  * @platform Loon >= 3.5.1(998)
  *
  * @features
  * 1. 开屏与青少年弹窗：修改 config.ab.qq.com/tab/GetTabRemoteConfig（Protobuf 二进制，需开启 binary-body-mode=true）
  * 2. SDK 广告总开关：关闭 k.ssp.qq.com/getsdkconfig 中的 adOn 与 gdtAdOn
- * 3. 底部导航栏净化：隐藏 init/config 中的中间会员 Tab（兼容 app / appbak / appapi 域名）
- * 4. 我的页面精简：移除 user/homePageV2 中的冗余模块（moduleType: 804/810/816/817）
- * 5. 角标与浮层净化：清空 m/match/liveSum 直播角标及 match/multiUpdate 赛事更新浮层
- * 6. 首页与信息流净化：移除 feeds/home 与 feeds/list 中的搜索热词、金币图标、热门赛事条（type: 1120）及广告字段
- * 7. SSP 信息流广告：通过 http-request（需 requires-body=true）记录目标请求，在 http-response 阶段校验 channel_id=7247 后清空广告单
+ * 3. 全局配置净化：隐藏 init/config 中间会员 Tab，清空 needWidget，关闭客户端 httpDns，设置 defaultColumnId=100000 与 recmdFeed=0
+ * 4. 首页频道优化：修改 GetColumn 中的 jumpColumnId=100000（默认落页 NBA），清空 needWidget，并从频道管理列表中移除彩经中心（100205）
+ * 5. 悬浮挂件清理：清空 ResourceCGI/ColumnWidget 响应，移除右下角活动浮窗
+ * 6. 我的页面极简：清空 user/homePageV2 中的 commonEntrance、moduleList、extraEntrance、vipModuleList 及 popWindow，并移除顶部账号卡片中的 notVip 开通会员引导与立即开通按钮
+ * 7. 角标与浮层净化：清空 m/match/liveSum 直播角标及 match/multiUpdate 赛事更新浮层
+ * 8. 首页与信息流净化：移除 feeds/home 与 feeds/list 中的搜索热词、金币图标、热门赛事条（type: 1120）及广告字段
+ * 9. SSP 信息流广告：通过 http-request（需 requires-body=true）记录目标请求，在 http-response 阶段校验 channel_id=7247 后清空广告单
  *
  * @note 请配合配套插件 Plugin/TencentSports.lpx 使用，并将插件的 PROXY 策略指向支持访问国内接口的低延迟节点（视频流仍走直连）。
  */
@@ -136,7 +138,10 @@
       }
       chunks.push(b.subarray(f.s, f.e));
     }
-    if (!count) throw new Error("value");
+    if (!count) {
+      chunks.unshift(tsqxString(1, wanted));
+      changed = true;
+    }
     return changed ? tsqxJoin(chunks) : b;
   }
 
@@ -196,15 +201,72 @@
     return changed;
   }
 
-  function tsqxDropMyModules(a) {
-    var drop = { "804": true, "810": true, "816": true, "817": true }, keep = [], i, x, t;
+  function tsqxCleanMyPage(d) {
+    var changed = false, btnUrl;
+    if (Array.isArray(d.commonEntrance) && d.commonEntrance.length) {
+      d.commonEntrance = [];
+      changed = true;
+    }
+    if (Array.isArray(d.extraEntrance) && d.extraEntrance.length) {
+      d.extraEntrance = [];
+      changed = true;
+    }
+    if (Array.isArray(d.moduleList) && d.moduleList.length) {
+      d.moduleList = [];
+      changed = true;
+    }
+    if (Array.isArray(d.moduleIndex) && d.moduleIndex.length) {
+      d.moduleIndex = [];
+      changed = true;
+    }
+    if (Array.isArray(d.vipModuleList) && d.vipModuleList.length) {
+      d.vipModuleList = [];
+      changed = true;
+    }
+    if (d.vipCenterEntrance !== null && typeof d.vipCenterEntrance !== "undefined") {
+      d.vipCenterEntrance = null;
+      changed = true;
+    }
+    if (d.vipModule !== null && typeof d.vipModule !== "undefined") {
+      d.vipModule = null;
+      changed = true;
+    }
+    if (d.popWindow && typeof d.popWindow === "object" && Object.keys(d.popWindow).length) {
+      d.popWindow = {};
+      changed = true;
+    }
+    if (d.user && typeof d.user === "object") {
+      if (d.user.notVip !== null && typeof d.user.notVip !== "undefined") {
+        d.user.notVip = null;
+        changed = true;
+      }
+      if (d.user.vipAd !== null && typeof d.user.vipAd !== "undefined") {
+        d.user.vipAd = null;
+        changed = true;
+      }
+      if (d.user.button && typeof d.user.button === "object") {
+        btnUrl = d.user.button.jumpData && d.user.button.jumpData.param && d.user.button.jumpData.param.url;
+        if (typeof btnUrl === "string" && /unipay|vip/i.test(btnUrl)) {
+          d.user.button = null;
+          changed = true;
+        }
+      }
+    }
+    return changed;
+  }
+
+  function tsqxDropLotteryColumn(a) {
+    var keep = [], i, x, hit = false;
     if (!Array.isArray(a)) return false;
     for (i = 0; i < a.length; i++) {
-      x = a[i]; t = x && Number(x.moduleType);
-      if (drop[String(t)]) continue;
+      x = a[i];
+      if (x && typeof x === "object" && (String(x.columnId) === "100205" || x.name === "彩经中心")) {
+        hit = true;
+        continue;
+      }
       keep.push(x);
     }
-    if (keep.length === a.length) return false;
+    if (!hit) return false;
     a.length = 0;
     for (i = 0; i < keep.length; i++) a.push(keep[i]);
     return true;
@@ -266,15 +328,62 @@
 
     if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/init\/config(?:\?|$)/.test(url)) {
       d = o && o.data;
-      if (!d || typeof d !== "object" || !d.middleIcon || typeof d.middleIcon !== "object") return {};
-      if (String(d.middleIcon.isAble) === "0") return {};
-      d.middleIcon.isAble = "0";
+      if (!d || typeof d !== "object") return {};
+      if (d.middleIcon && typeof d.middleIcon === "object" && String(d.middleIcon.isAble) !== "0") {
+        d.middleIcon.isAble = "0";
+        changed = true;
+      }
+      if (d.defaultColumnId !== "100000") {
+        d.defaultColumnId = "100000";
+        changed = true;
+      }
+      if (Object.prototype.hasOwnProperty.call(d, "recmdFeed") && String(d.recmdFeed) !== "0") {
+        d.recmdFeed = "0";
+        changed = true;
+      }
+      if (Array.isArray(d.needWidget) && d.needWidget.length) {
+        d.needWidget = [];
+        changed = true;
+      }
+      if (d.httpDns && typeof d.httpDns === "object") {
+        if (String(d.httpDns.on) !== "0") {
+          d.httpDns.on = "0";
+          changed = true;
+        }
+        if (Array.isArray(d.httpDns.hosts) && d.httpDns.hosts.length) {
+          d.httpDns.hosts = [];
+          changed = true;
+        }
+      }
+      return changed ? { body: JSON.stringify(o) } : {};
+    }
+
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/vaccess\/trpc\.sportsbasic\.column\.Column\/GetColumn(?:\?|$)/.test(url)) {
+      d = o && o.data;
+      if (!d || typeof d !== "object") return {};
+      if (d.jumpColumnId !== "100000") {
+        d.jumpColumnId = "100000";
+        changed = true;
+      }
+      if (Array.isArray(d.needWidget) && d.needWidget.length) {
+        d.needWidget = [];
+        changed = true;
+      }
+      if (tsqxDropLotteryColumn(d.pageCardList)) changed = true;
+      if (tsqxDropLotteryColumn(d.moreCardList)) changed = true;
+      return changed ? { body: JSON.stringify(o) } : {};
+    }
+
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/vaccess\/trpc\.sports_resource\.cgi\.ResourceCGI\/ColumnWidget(?:\?|$)/.test(url)) {
+      d = o && o.data;
+      if (!d || typeof d !== "object" || Object.keys(d).length === 0) return {};
+      o.data = {};
       return { body: JSON.stringify(o) };
     }
 
     if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/user\/homePageV2(?:\?|$)/.test(url)) {
       d = o && o.data;
-      if (!d || typeof d !== "object" || !tsqxDropMyModules(d.moduleList)) return {};
+      if (!d || typeof d !== "object" || !tsqxCleanMyPage(d)) return {};
       return { body: JSON.stringify(o) };
     }
 
@@ -339,7 +448,8 @@
   function tsqxProtoRun() {
     var ua = tsqxHeaderUserAgent();
     if (!/^QQSportsV3\//i.test(ua)) return {};
-    if ($response.status && Number($response.status) !== 200) return {};
+    var st = $response.status || $response.statusCode;
+    if (st && Number(st) !== 200) return {};
 
     var raw = $response.body, b;
     if (!raw) return {};
@@ -397,7 +507,7 @@
     if (/^https?:\/\/k\.ssp\.qq\.com\/getsdkconfig(?:\?|$)/.test(url)) {
       return tsqxXmlRun(url);
     }
-    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/(?:init\/config|user\/homePageV2|m\/match\/liveSum|match\/multiUpdate|feeds\/(?:home|list))(?:\?|$)|^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?|$)/.test(url)) {
+    if (/^https?:\/\/(?:app|appbak|appapi)\.sports\.qq\.com\/(?:init\/config|user\/homePageV2|vaccess\/trpc\.sportsbasic\.column\.Column\/GetColumn|vaccess\/trpc\.sports_resource\.cgi\.ResourceCGI\/ColumnWidget|m\/match\/liveSum|match\/multiUpdate|feeds\/(?:home|list))(?:\?|$)|^https?:\/\/sports\.ssp\.qq\.com\/app(?:\?|$)/.test(url)) {
       return tsqxJsonRun(url);
     }
     if (/^https?:\/\/config\.ab\.qq\.com\/tab\/GetTabRemoteConfig(?:\?|$)/.test(url)) {
