@@ -1,10 +1,9 @@
-#!name = Tailscale 分流
+#!name = Tailscale
 #!desc = 控制面与管理后台走代理，官方 DERP 中继与日志直连。启用后请在插件详情页为 PROXY 绑定稳定的代理策略组。
 #!author = cjhasdzzz
-#!homepage = https://github.com/cjhasdzzz/Loon
 #!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/tailscale.png
 #!date = 2026-12-26
-#!tag = 分流,Tailscale
+#!loon_version = 3.5.1(998)
 
 [Rule]
 # 官方 DERP 中继优先直连（必须位于 DOMAIN-SUFFIX,tailscale.com 之前）
