@@ -3,7 +3,7 @@
  * @description 适配 Loon Script v2，移除腾讯体育开屏广告、青少年弹窗、SDK 广告、底部会员 Tab、我的页面多余模块（仅保留顶部账号区并隐藏开通会员引导）、频道右下角悬浮挂件、搜索热词、右上角金币、热门赛程横条及信息流广告，并改写默认落页为 NBA。
  * @author cjhasdzzz (https://github.com/cjhasdzzz), ZenmoFeiShi (https://t.me/ZenmoFeiShi)
  * @date 2026-12-26
- * @version 1.3.2
+ * @version 1.3.3
  * @platform Loon >= 3.5.1(998)
  *
  * @features
@@ -12,7 +12,7 @@
  * 3. 全局配置净化：隐藏 init/config 中间会员 Tab，清空 needWidget，关闭客户端 httpDns，设置 defaultColumnId=100000 与 recmdFeed=0
  * 4. 首页频道优化：修改 GetColumn 中的 jumpColumnId=100000（默认落页 NBA），清空 needWidget，并从频道管理列表中移除彩经中心（100205）
  * 5. 悬浮挂件清理：清空 ResourceCGI/ColumnWidget 响应，移除右下角活动浮窗
- * 6. 我的页面极简：清空 user/homePageV2 中的 commonEntrance、moduleList、extraEntrance、vipModuleList 及 popWindow，并移除顶部账号卡片中的 notVip 开通会员引导与立即开通按钮
+ * 6. 我的页面极简：清空 user/homePageV2 中的 commonEntrance、moduleList、extraEntrance、vipModuleList 及 popWindow，并保留顶部账号区结构仅清空 notVip 文案与开通按钮图标
  * 7. 角标与浮层净化：清空 m/match/liveSum 直播角标及 match/multiUpdate 赛事更新浮层
  * 8. 首页与信息流净化：移除 feeds/home 与 feeds/list 中的搜索热词、金币图标、热门赛事条（type: 1120）及广告字段
  * 9. SSP 信息流广告：通过 http-request（需 requires-body=true）记录目标请求，在 http-response 阶段校验 channel_id=7247 后清空广告单
@@ -202,7 +202,7 @@
   }
 
   function tsqxCleanMyPage(d) {
-    var changed = false, btnUrl;
+    var changed = false, u, nv, btn;
     if (Array.isArray(d.commonEntrance) && d.commonEntrance.length) {
       d.commonEntrance = [];
       changed = true;
@@ -223,33 +223,48 @@
       d.vipModuleList = [];
       changed = true;
     }
-    if (d.vipCenterEntrance !== null && typeof d.vipCenterEntrance !== "undefined") {
-      d.vipCenterEntrance = null;
-      changed = true;
-    }
-    if (d.vipModule !== null && typeof d.vipModule !== "undefined") {
-      d.vipModule = null;
-      changed = true;
-    }
     if (d.popWindow && typeof d.popWindow === "object" && Object.keys(d.popWindow).length) {
       d.popWindow = {};
       changed = true;
     }
-    if (d.user && typeof d.user === "object") {
-      if (d.user.notVip !== null && typeof d.user.notVip !== "undefined") {
-        d.user.notVip = null;
-        changed = true;
-      }
-      if (d.user.vipAd !== null && typeof d.user.vipAd !== "undefined") {
-        d.user.vipAd = null;
-        changed = true;
-      }
-      if (d.user.button && typeof d.user.button === "object") {
-        btnUrl = d.user.button.jumpData && d.user.button.jumpData.param && d.user.button.jumpData.param.url;
-        if (typeof btnUrl === "string" && /unipay|vip/i.test(btnUrl)) {
-          d.user.button = null;
+    u = d.user;
+    if (u && typeof u === "object") {
+      // 保留 notVip 与 button 对象结构，仅清空文案、按钮图片与跳转链接，避免触发空态页
+      nv = u.notVip;
+      if (nv && typeof nv === "object") {
+        if (nv.title && typeof nv.title === "object" && nv.title.desc) {
+          nv.title.desc = "";
           changed = true;
         }
+        if (nv.subTitle && typeof nv.subTitle === "object" && Array.isArray(nv.subTitle.text) && nv.subTitle.text.length) {
+          nv.subTitle.text = [];
+          changed = true;
+        }
+        if (nv.jumpData && nv.jumpData.param && nv.jumpData.param.url) {
+          nv.jumpData.param.url = "";
+          changed = true;
+        }
+      }
+      btn = u.button;
+      if (btn && typeof btn === "object") {
+        if (btn.icon && typeof btn.icon === "object") {
+          if (btn.icon.light) {
+            btn.icon.light = "";
+            changed = true;
+          }
+          if (btn.icon.dark) {
+            btn.icon.dark = "";
+            changed = true;
+          }
+        }
+        if (btn.jumpData && btn.jumpData.param && btn.jumpData.param.url) {
+          btn.jumpData.param.url = "";
+          changed = true;
+        }
+      }
+      if (u.vipAd) {
+        u.vipAd = null;
+        changed = true;
       }
     }
     return changed;
