@@ -1,5 +1,5 @@
 #!name = Tailscale
-#!desc = 控制面与管理后台走代理，官方 DERP 中继与日志直连。启用后请在插件详情页为 PROXY 绑定稳定的代理策略组。
+#!desc = 控制面与管理后台走代理，官方 DERP 中继与日志直连。启用后请在插件详情页为［PROXY］项分配代理策略。
 #!author = cjhasdzzz
 #!icon = https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/tailscale.png
 #!date = 2026-12-26
